@@ -1,0 +1,101 @@
+#!/usr/bin/env python3
+"""Small, dependency-free helper for EFA learning projects."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+REQUIRED_TOOLS = ("gcc", "clang", "gdb", "make", "cmake", "strace", "python3", "git")
+PROJECT_FILES = (".efa-project", "Makefile", "src/main.c")
+
+
+def project_root() -> Path | None:
+    current = Path.cwd().resolve()
+    for candidate in (current, *current.parents):
+        if (candidate / ".efa-project").is_file():
+            return candidate
+    return None
+
+
+def doctor() -> int:
+    print("EFA environment diagnostic")
+    print(f"Host/container architecture: {os.uname().machine}")
+    print(f"Python: {sys.version.split()[0]}")
+    print(f"Running in container: {'yes' if Path('/.dockerenv').exists() else 'not detected'}")
+
+    missing = []
+    for tool in REQUIRED_TOOLS:
+        location = shutil.which(tool)
+        if location:
+            print(f"[OK]   {tool}: {location}")
+        else:
+            print(f"[FAIL] {tool}: not found")
+            missing.append(tool)
+
+    root = project_root()
+    if root:
+        print(f"[OK]   EFA project: {root}")
+    else:
+        print("[WARN] Not inside an EFA project directory.")
+
+    if missing:
+        print("\nMissing required tools: " + ", ".join(missing))
+        print("Open the repository in its EFA Dev Container and run 'efa doctor' again.")
+        return 1
+
+    print("\nEnvironment checks passed.")
+    return 0
+
+
+def check() -> int:
+    root = project_root()
+    if root is None:
+        print("[FAIL] Could not find .efa-project. Run this command from the project directory.")
+        return 2
+
+    missing = [name for name in PROJECT_FILES if not (root / name).is_file()]
+    if missing:
+        print("[FAIL] Project files are missing: " + ", ".join(missing))
+        return 2
+
+    print("Running Project 01 build and smoke test...")
+    result = subprocess.run(["make", "clean", "test"], cwd=root, check=False)
+    if result.returncode != 0:
+        print("\n[FAIL] Project checks failed. Read the compiler or test output above.")
+        return result.returncode
+
+    print("\n[PASS] Project 01 basic experiment is working.")
+    return 0
+
+
+def usage() -> None:
+    print(
+        "EFA project helper\n"
+        "\n"
+        "Usage:\n"
+        "  efa doctor   Check the development toolchain\n"
+        "  efa check    Build and run the project smoke test\n"
+    )
+
+
+def main() -> int:
+    if len(sys.argv) != 2 or sys.argv[1] in ("-h", "--help"):
+        usage()
+        return 0 if len(sys.argv) == 2 else 2
+
+    command = sys.argv[1]
+    if command == "doctor":
+        return doctor()
+    if command == "check":
+        return check()
+
+    usage()
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
