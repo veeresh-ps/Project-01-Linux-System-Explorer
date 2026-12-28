@@ -22,8 +22,9 @@ RUN apt-get update \
         util-linux \
     && rm -rf /var/lib/apt/lists/*
 
-# Dev Containers uses this non-root account for normal development.
-RUN useradd --create-home --shell /bin/bash --uid 1000 vscode
+# Do not hard-code UID 1000: the base image may already use it.
+# VS Code Dev Containers can align this account with the host UID at startup.
+RUN useradd --create-home --shell /bin/bash vscode
 
 COPY tools/efa /usr/local/bin/efa
 RUN chmod 0755 /usr/local/bin/efa
