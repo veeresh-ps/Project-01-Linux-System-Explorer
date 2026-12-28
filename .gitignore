@@ -1,0 +1,11 @@
+# Build output
+/build/
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Local experiment notes (keep the example template tracked)
+evidence/local/
