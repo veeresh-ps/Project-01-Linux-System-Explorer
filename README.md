@@ -84,8 +84,10 @@ efa check
 ```
 
 Record your observations in a platform-labeled file such as
-`evidence/experiment-01-container.md` or `evidence/experiment-01-host.md`. Explain the
-difference between Linux distribution identity and running kernel identity.
+`evidence/local/experiment-01-container.md` or `evidence/local/experiment-01-host.md`.
+Git ignores `evidence/local/` because the output contains hostnames and other
+identifiers. Explain the difference between Linux distribution identity and running
+kernel identity.
 
 ## Target platform and scope
 
@@ -127,6 +129,7 @@ The following is the current repository structure, including the Module 01 addit
 │       └── README.md
 ├── evidence/
 │   └── templates/
+│       ├── debugging-log.md
 │       ├── experiment.md
 │       └── reflection.md
 ├── src/

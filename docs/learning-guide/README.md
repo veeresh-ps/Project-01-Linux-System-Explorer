@@ -14,7 +14,7 @@ implementing focused C features and explaining evidence across the following six
 
 Start with each module in numerical order. Do not copy a complete implementation before
 attempting the exploration and implementation tasks. Record observations in
-`evidence/`.
+`evidence/local/`, which Git ignores, using the templates in `evidence/templates/`.
 
 Use the [Reusable Module Template](../modules/MODULE_TEMPLATE.md) to understand the
 required learning sequence.

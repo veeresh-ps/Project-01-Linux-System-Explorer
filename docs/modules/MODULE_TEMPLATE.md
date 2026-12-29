@@ -149,7 +149,8 @@ Do not provide the complete reference implementation in learner-facing instructi
 test a root-cause hypothesis before reading any solution.
 
 **Expected evidence:** An investigation log showing hypothesis, supporting or
-contradicting evidence, corrective action and verification result.
+contradicting evidence, corrective action and verification result. Use the
+[debugging log template](../../evidence/templates/debugging-log.md).
 
 For the learner-facing scenario, include:
 
@@ -245,6 +246,11 @@ The learner has completed the module only when:
 - explanation and reflection activities are complete;
 - unresolved platform differences are documented.
 
+Separate **essential** completion, which must be achievable in one available Linux
+environment, from **optional** extensions that need a second environment or specific
+hardware. A learner must not be blocked by missing hardware, and must never claim
+hardware validation without evidence from that hardware.
+
 ## Additional Resources
 
 Link only to resources used as technical references. Prefer Linux man-pages, Linux kernel
@@ -254,4 +260,5 @@ documentation, POSIX documentation and official board or vendor documentation.
 
 This template is learner-facing. Store complete solutions, answer explanations, and
 debugging root causes in a separate instructor reference document, not inline above.
-Instructor reference material is planned and is not currently present in the repository.
+Place it beside the module as `docs/modules/NN-topic/instructor-guide.md`; see
+[Module 01's instructor guide](01-system-identity/instructor-guide.md) for an example.
