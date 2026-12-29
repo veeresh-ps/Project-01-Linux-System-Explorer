@@ -168,7 +168,9 @@ flowchart TB
 - **`Cached` is not all cheap to drop, and it already includes `Shmem`.** `Shmem` (tmpfs
   and shared memory) is reported on its own line but is also counted inside `Cached`, so
   never add the two. Clean file cache can be discarded and re-read from disk; tmpfs and
-  shared-memory pages have no file on disk to fall back on and can only be moved to swap.
+  shared-memory pages have no file on disk to fall back on. When swap is available, the
+  kernel can move eligible pages to it; without swap, they generally stay in RAM until the
+  data is deleted or released.
 - **`MemAvailable` is an estimate**, calculated by the kernel from free memory, reclaimable
   cache and slab, and the reserves it keeps for itself. It counts only the file-backed
   part of the page cache, and only part of that, so do not compute "available" as
@@ -435,8 +437,12 @@ these report inside the container: `lscpu`, `nproc`, `getconf _NPROCESSORS_ONLN`
    filesystem is mounted and which directory of that hierarchy forms the mount's root (its
    fourth field). On a host, in a nested hierarchy or under another runtime, the controller
    files can be in a subdirectory: remove the mount's root from the start of the cgroup path,
-   then look in that remaining path under the mount point. If a file is missing at the path
-   shown, check this before concluding that the interface does not exist.
+   then look in that remaining path under the mount point. This simple rule works only when
+   the mount's root is an ancestor of the cgroup path in the same visible hierarchy; cgroup
+   namespaces and bind-mounted subtrees can break it. If the two paths do not match that
+   way, do not guess a path: record that the location could not be resolved from the
+   available information. If a file is missing at the path shown, check this before
+   concluding that the interface does not exist.
 
 4. **Controlled change:** inside the container, create a 300 MiB file, read it, and watch
    the cgroup's memory charge and the kernel's system-wide counters. Delete the file

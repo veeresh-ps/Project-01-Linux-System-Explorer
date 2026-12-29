@@ -114,7 +114,8 @@ Issues to expect:
   `PAGE_SHIFT - 10`).
 - `Cached` includes `Shmem` (tmpfs and shared memory), so the two must not be added.
   tmpfs and shared-memory pages are swap-backed: they cannot be dropped like clean file
-  cache, only swapped out. `MemAvailable` (`si_mem_available()` in `mm/show_mem.c`) adds
+  cache, only swapped out, and only if swap is available; without swap they generally stay
+  resident until the data is released. `MemAvailable` (`si_mem_available()` in `mm/show_mem.c`) adds
   free pages minus reserves, part of the file LRU lists (which exclude swap-backed pages)
   and part of reclaimable slab. A learner who computes "available" as `MemFree` + `Cached`
   is wrong.
@@ -262,7 +263,11 @@ The commands in step 3 assume the container's own cgroup files appear directly u
 `/sys/fs/cgroup`, which holds for the documented Docker setup. On a host, in a nested
 hierarchy or under another runtime, the learner must resolve the path: take the cgroup
 path from `/proc/self/cgroup`, remove the mount's root (field 4 of the cgroup line in
-`/proc/self/mountinfo`), and look under the mount point. On the validation system (v1),
+`/proc/self/mountinfo`), and look under the mount point. The rule is valid only when the
+mount root is an ancestor of the cgroup path in the same visible hierarchy; cgroup
+namespaces and bind-mounted subtrees can break it. If the paths cannot be matched, the
+learner should report the location as unresolved rather than construct a guessed path.
+On the validation system (v1),
 both the cgroup path and the mount root were `/docker/<id>`, so the files were directly
 under each controller's mount point. A "No such file" result at the example path is not
 proof that the interface is absent.
