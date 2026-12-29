@@ -1,0 +1,16 @@
+MemTotal:       12a4 kB
+MemFree:        -5 kB
+Buffers:        kB
+Cached:
+Shmem:          100 kB trailing
+Slab:           100 MB
+SReclaimable:   100
+SwapTotal:      100 KB
+SwapFree:       18014398509481984 kB
+Mlocked:        18014398509481983 kB
+Active:         99999999999999999999999 kB
+Dirty:          +5 kB
+Writeback:      1 kB
+Writeback:      2 kB
+MemAvailable    100 kB
+Inactive:       42 kB

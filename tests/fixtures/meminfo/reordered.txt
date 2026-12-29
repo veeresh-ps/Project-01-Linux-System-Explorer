@@ -1,0 +1,8 @@
+SwapCached:	2048 kB
+FutureCounter:   12345 kB
+Cached:	512 kB
+SwapFree:        0 kB
+MemAvailable:  4096 kB
+SwapTotal:       0 kB
+MemTotal:      8192 kB
+MemFree:       1024 kB
