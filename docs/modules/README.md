@@ -11,6 +11,6 @@ This directory is the reserved structure for the six learning modules:
 - `05-networking/`
 - `06-hardware-devices/`
 
-Each module should contain only content justified by its actual technical scope. The
-initial Module 01 implementation will not create placeholder tutorial pages for the
-remaining modules.
+Module 01 is implemented in [01-system-identity/](01-system-identity/README.md), with
+instructor-only material kept separately in that directory. Modules 02–06 are planned;
+their directories and tutorial pages have not been created.

@@ -14,11 +14,7 @@ $(TARGET): $(SOURCE)
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SOURCE) -o $(TARGET)
 
 test: $(TARGET)
-	@./$(TARGET) > build/system-info.out
-	@grep -q '^System name:' build/system-info.out
-	@grep -q '^Kernel release:' build/system-info.out
-	@grep -q '^Machine architecture:' build/system-info.out
-	@echo "PASS: system identity report contains the required fields"
+	@sh tests/test-system-info.sh ./$(TARGET)
 
 clean:
 	rm -rf build

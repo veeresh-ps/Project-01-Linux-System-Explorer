@@ -72,7 +72,8 @@ make clean
 
 ## First experiment — System identity
 
-Read [Experiment 01 — Identify the Linux system](docs/experiment-01-system-identity.md).
+Start with [Module 01 — System Identity and Kernel Information](docs/modules/01-system-identity/README.md)
+and complete [Experiment 01 — Identify the Linux system](docs/experiment-01-system-identity.md).
 
 You will inspect `uname`, `/etc/os-release` and `/proc/version`, then build and run a C program that calls `uname()`.
 
@@ -82,7 +83,9 @@ make
 efa check
 ```
 
-Record your observations in `evidence/experiment-01.md`. Explain the difference between Linux distribution identity and running kernel identity.
+Record your observations in a platform-labeled file such as
+`evidence/experiment-01-container.md` or `evidence/experiment-01-host.md`. Explain the
+difference between Linux distribution identity and running kernel identity.
 
 ## Target platform and scope
 
@@ -97,7 +100,7 @@ Record your observations in `evidence/experiment-01.md`. Explain the difference 
 
 ## Repository structure
 
-The following is the current tracked structure:
+The following is the current repository structure, including the Module 01 additions:
 
 ```text
 .
@@ -117,6 +120,9 @@ The following is the current tracked structure:
 │   ├── learning-guide/
 │   │   └── README.md
 │   └── modules/
+│       ├── 01-system-identity/
+│       │   ├── README.md
+│       │   └── instructor-guide.md
 │       ├── MODULE_TEMPLATE.md
 │       └── README.md
 ├── evidence/
@@ -125,13 +131,14 @@ The following is the current tracked structure:
 │       └── reflection.md
 ├── src/
 │   └── main.c
+├── tests/
+│   └── test-system-info.sh
 ├── tools/
 │   └── efa
 ```
 
-The six module directories and dedicated instructor references are planned, not
-implemented. The reusable module template and assessment rubric are present; Module 01
-and Modules 02–06 have not yet been expanded into the new learning architecture.
+Module 01 is implemented with a separate instructor guide. Modules 02–06 remain planned.
+The reusable module template and assessment rubric support future module work.
 
 ## Troubleshooting
 

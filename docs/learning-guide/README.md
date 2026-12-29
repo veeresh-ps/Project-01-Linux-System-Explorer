@@ -3,7 +3,7 @@
 Project 01 builds a Linux diagnostic application by investigating the running system,
 implementing focused C features and explaining evidence across the following six modules:
 
-1. System Identity and Kernel Information
+1. [System Identity and Kernel Information](../modules/01-system-identity/README.md)
 2. CPU and Memory Information
 3. Processes and Runtime Information
 4. Filesystems and Storage
@@ -18,6 +18,9 @@ attempting the exploration and implementation tasks. Record observations in
 
 Use the [Reusable Module Template](../modules/MODULE_TEMPLATE.md) to understand the
 required learning sequence.
+
+Module 01 is the first complete learner module. Its instructor answer key is kept in a
+separate file and is not part of the learner workflow.
 
 ## Planned instructor workflow
 
