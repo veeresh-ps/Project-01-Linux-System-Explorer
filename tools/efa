@@ -21,11 +21,26 @@ def project_root() -> Path | None:
     return None
 
 
+def architecture() -> str:
+    uname = getattr(os, "uname", None)
+    if uname is not None:
+        try:
+            return uname().machine
+        except OSError:
+            pass
+    return os.environ.get("PROCESSOR_ARCHITECTURE", "unknown")
+
+
+def running_in_container() -> bool:
+    container_flag = os.environ.get("EFA_CONTAINER", "").strip().lower()
+    return Path("/.dockerenv").exists() or container_flag in ("1", "true", "yes")
+
+
 def doctor() -> int:
     print("EFA environment diagnostic")
-    print(f"Host/container architecture: {os.uname().machine}")
+    print(f"Host/container architecture: {architecture()}")
     print(f"Python: {sys.version.split()[0]}")
-    print(f"Running in container: {'yes' if Path('/.dockerenv').exists() else 'not detected'}")
+    print(f"Running in container: {'yes' if running_in_container() else 'not detected'}")
 
     missing = []
     for tool in REQUIRED_TOOLS:
@@ -45,7 +60,7 @@ def doctor() -> int:
 
     if missing:
         print("\nMissing required tools: " + ", ".join(missing))
-        print("Open the repository in its EFA Dev Container and run 'efa doctor' again.")
+        print("Install the missing tools or open the repository in its EFA Dev Container.")
         print("Host-only validation may lack the complete container toolchain.")
         return 1
 
@@ -64,8 +79,14 @@ def check() -> int:
         print("[FAIL] Project files are missing: " + ", ".join(missing))
         return 2
 
+    make = shutil.which("make")
+    if make is None:
+        print("[FAIL] Required command 'make' was not found.")
+        print("Install make or open the repository in its EFA Dev Container, then retry 'efa check'.")
+        return 127
+
     print("Running Project 01 build and smoke test...")
-    result = subprocess.run(["make", "clean", "test"], cwd=root, check=False)
+    result = subprocess.run([make, "clean", "test"], cwd=root, check=False)
     if result.returncode != 0:
         print("\n[FAIL] Project checks failed. Read the compiler or test output above.")
         return result.returncode

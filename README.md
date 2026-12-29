@@ -31,17 +31,29 @@ If you do not use VS Code, you can build and enter the same environment manually
 
 ```bash
 docker build -t efa-linux-explorer .
-docker run --rm -it -v "$PWD:/workspaces/linux-system-explorer" -w /workspaces/linux-system-explorer efa-linux-explorer
+docker run --rm -it --user "$(id -u):$(id -g)" \
+  -v "$PWD:/workspaces/linux-system-explorer" \
+  -w /workspaces/linux-system-explorer \
+  efa-linux-explorer
 ```
 
-The manual Docker command runs as the image's non-root `vscode` user. On Linux, files created in the mounted directory may be owned by UID 1000.
+On a native Linux host, the `--user` option runs the process with the current host
+UID/GID, avoiding mismatched ownership for files in the bind mount. This numeric user
+may not have the `vscode` name inside the container, but remains non-root. Without the
+option, the image's non-root `vscode` account uses an available UID/GID, which is not
+guaranteed to match your host account.
 
 ## Development environment behavior
 
-The VS Code Dev Container uses `updateRemoteUserUID` so the `vscode` account matches the
-host user on Linux and macOS. The Docker image also works manually as a non-root
-`vscode` user. Container experiments use the host kernel visible inside Docker; they
-do not emulate BeagleBone Black hardware.
+The Dev Container requests remote-user UID/GID adjustment with
+`updateRemoteUserUID`. This setting is intended to align ownership for Linux hosts;
+this project does not guarantee UID/GID matching on Windows with WSL 2 or macOS.
+Filesystem ownership and translation on those platforms depend on Docker Desktop and
+the mounted filesystem. On those platforms, prefer opening the project in the Dev
+Container rather than assuming a numeric ownership mapping for the manual command.
+The manual Docker command does not perform Dev Container UID adjustment. In all cases
+the container uses the host kernel visible inside Docker; it does not emulate
+BeagleBone Black hardware.
 
 ## EFA commands
 
@@ -85,20 +97,41 @@ Record your observations in `evidence/experiment-01.md`. Explain the difference 
 
 ## Repository structure
 
+The following is the current tracked structure:
+
 ```text
 .
 ├── .devcontainer/
 │   └── devcontainer.json
+├── .dockerignore
+├── .efa-project
+├── .gitignore
+├── Dockerfile
+├── LICENSE
+├── Makefile
+├── README.md
 ├── docs/
-│   └── experiment-01-system-identity.md
+│   ├── assessments/
+│   │   └── rubric.md
+│   ├── experiment-01-system-identity.md
+│   ├── learning-guide/
+│   │   └── README.md
+│   └── modules/
+│       ├── MODULE_TEMPLATE.md
+│       └── README.md
+├── evidence/
+│   └── templates/
+│       ├── experiment.md
+│       └── reflection.md
 ├── src/
 │   └── main.c
 ├── tools/
 │   └── efa
-├── Dockerfile
-├── Makefile
-└── .efa-project
 ```
+
+The six module directories and dedicated instructor references are planned, not
+implemented. The reusable module template and assessment rubric are present; Module 01
+and Modules 02–06 have not yet been expanded into the new learning architecture.
 
 ## Troubleshooting
 

@@ -19,11 +19,10 @@ attempting the exploration and implementation tasks. Record observations in
 Use the [Reusable Module Template](../modules/MODULE_TEMPLATE.md) to understand the
 required learning sequence.
 
-## Instructor workflow
+## Planned instructor workflow
 
-Keep learner instructions separate from reference solutions. The repository will use
-`instructor/solution-guide.md`, `instructor/teaching-guide.md` and
-`instructor/assessment-rubrics.md` for facilitator material.
+Keep learner instructions separate from reference solutions. Instructor solution,
+teaching and assessment guides are planned future material and do not exist yet.
 
 ## Platform labels
 
