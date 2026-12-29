@@ -163,7 +163,7 @@ applications obtain, and how do the tools derive their numbers?
 
 - Experiment 2.1 completed.
 - `make` builds `./build/system-info`.
-- At least 300 MiB free in `/tmp` (`df -h /tmp`).
+- At least 300 MiB free in a disk-backed directory; Part C shows how to check one.
 
 ### Initial conditions
 
@@ -196,8 +196,10 @@ strace -v -e trace=sysinfo -o build/sysinfo-trace.txt ./build/system-info > /dev
 cat build/sysinfo-trace.txt
 ```
 
-The verbose trace shows the raw `struct sysinfo` with its `mem_unit`. It also contains
-your hostname's NIS domain name if one is set; redact it before sharing.
+The verbose trace shows the raw `struct sysinfo`: uptime, load averages, `totalram`,
+`freeram`, `sharedram`, `bufferram`, `totalswap`, `freeswap`, the process count, the
+high-memory fields and `mem_unit`. For this experiment you need the memory fields and
+`mem_unit`.
 
 **Part B — calculate from your own values**
 
@@ -218,17 +220,28 @@ Find out which one your `free` uses.
 
 **Part C — a controlled change: the page cache**
 
-First check what `/tmp` is: `stat -f -c %T /tmp`. If it is `tmpfs`, read the
-troubleshooting table before you continue.
+The test file must go on a disk-backed filesystem. On `tmpfs` (or `ramfs`) the file itself
+is stored in memory, so you would be measuring something else and using 256 MiB of RAM.
+Check the directory first, and do not assume that any directory is disk-backed:
+
+```sh
+dir=/tmp                     # candidate directory for the test file
+stat -f -c %T "$dir"         # must not be tmpfs or ramfs
+df -h "$dir"                 # needs at least 300 MiB available
+```
+
+If `/tmp` fails either check, try another directory you can write to, such as your home
+directory or the project's `build/` directory, and run both checks on it. If no directory
+passes, skip Part C and record the reason.
 
 ```sh
 snap() { grep -E '^(MemFree|MemAvailable|Cached|Shmem):' /proc/meminfo | tr -s ' ' | tr '\n' ' '; echo; }
 snap
-dd if=/dev/zero of=/tmp/efa-cache-test.bin bs=1M count=256 status=none && sync
+dd if=/dev/zero of="$dir/efa-cache-test.bin" bs=1M count=256 status=none && sync
 snap
-cat /tmp/efa-cache-test.bin > /dev/null
+cat "$dir/efa-cache-test.bin" > /dev/null
 snap
-rm /tmp/efa-cache-test.bin
+rm "$dir/efa-cache-test.bin"
 snap
 ```
 
@@ -284,7 +297,7 @@ This section describes what a complete analysis contains, not what the answers a
 | `strace: command not found`, or `Operation not permitted` | Not installed, or tracing is restricted | Use the Dev Container, or mark Part D not tested with the exact message |
 | `free` shows different columns | A different procps version or implementation | Record `free --version` and compare with `/proc/meminfo` |
 | `MemAvailable` is missing | Kernel older than 3.14 | Record it; `system-info` reports it as unavailable |
-| `/tmp` is `tmpfs` | File data in tmpfs is shared memory: it counts in `Shmem` and `Cached` and cannot be dropped without swap | Write the file under your home directory instead, or keep `/tmp` and explain why `MemAvailable` falls |
+| `stat -f -c %T` reports `tmpfs` or `ramfs` | The directory is memory-backed: a file there counts in `Shmem` and `Cached` and occupies RAM | Do not write the test file there; check another directory, or skip Part C |
 | `dd: No space left on device` | Not enough free space | Use `count=64` and scale your expectations |
 
 ## Evidence to keep

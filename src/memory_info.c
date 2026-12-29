@@ -31,6 +31,10 @@ int sysinfo_to_bytes(unsigned long count, unsigned int mem_unit, uint64_t *bytes
     /* Kernels before Linux 2.3.23 had no mem_unit and reported bytes. */
     uint64_t unit = (mem_unit == 0) ? 1 : mem_unit;
 
+    if (bytes == NULL) {
+        return -1;
+    }
+
     if ((uint64_t)count > UINT64_MAX / unit) {
         return -1;
     }
@@ -84,17 +88,17 @@ static int print_available(FILE *out)
 int report_memory(FILE *out)
 {
     struct sysinfo info;
-    const char *sysinfo_error = NULL;
+    int sysinfo_errno = 0;
     int status = 0;
 
     if (sysinfo(&info) == -1) {
-        sysinfo_error = strerror(errno);
+        sysinfo_errno = errno;
         status = -1;
     }
 
-    if (sysinfo_error != NULL) {
-        fprintf(out, "Memory total: unavailable (sysinfo: %s)\n", sysinfo_error);
-        fprintf(out, "Memory free: unavailable (sysinfo: %s)\n", sysinfo_error);
+    if (sysinfo_errno != 0) {
+        fprintf(out, "Memory total: unavailable (sysinfo: %s)\n", strerror(sysinfo_errno));
+        fprintf(out, "Memory free: unavailable (sysinfo: %s)\n", strerror(sysinfo_errno));
     } else {
         status |= print_sysinfo_field(out, "Memory total", info.totalram, info.mem_unit);
         status |= print_sysinfo_field(out, "Memory free", info.freeram, info.mem_unit);
@@ -102,9 +106,9 @@ int report_memory(FILE *out)
 
     status |= print_available(out);
 
-    if (sysinfo_error != NULL) {
-        fprintf(out, "Swap total: unavailable (sysinfo: %s)\n", sysinfo_error);
-        fprintf(out, "Swap free: unavailable (sysinfo: %s)\n", sysinfo_error);
+    if (sysinfo_errno != 0) {
+        fprintf(out, "Swap total: unavailable (sysinfo: %s)\n", strerror(sysinfo_errno));
+        fprintf(out, "Swap free: unavailable (sysinfo: %s)\n", strerror(sysinfo_errno));
     } else {
         status |= print_sysinfo_field(out, "Swap total", info.totalswap, info.mem_unit);
         status |= print_sysinfo_field(out, "Swap free", info.freeswap, info.mem_unit);

@@ -46,6 +46,13 @@ int main(void)
            overflow_expected ? "overflow is detected, output unchanged"
                              : "32-bit count times 2 fits in 64 bits");
 
+    if (sysinfo_to_bytes(1000UL, 1u, NULL) != -1) {
+        failed++;
+        printf("FAIL  NULL output pointer is rejected\n");
+    } else {
+        printf("ok    NULL output pointer is rejected\n");
+    }
+
     printf("%s: sysinfo_to_bytes, %d failed\n", failed == 0 ? "PASS" : "FAIL", failed);
     return failed == 0 ? 0 : 1;
 }

@@ -18,7 +18,7 @@ This module applies the same discipline to CPUs and memory.
 
 | | |
 | --- | --- |
-| **Essential path** | One Linux environment; the Ubuntu 24.04 Dev Container is recommended. About 5–6 hours. |
+| **Essential path** | One Linux environment; the Ubuntu 24.04 Dev Container is recommended. About 7–8 hours. |
 | **Advanced extensions** | [Experiment 2.3](#experiment-23--resource-visibility-in-containers-advanced) containers and resource controls (about 1.5 hours); [CPU utilisation](#advanced-activity--cpu-utilisation-from-two-samples) from `/proc/stat` (about 45 minutes); [Experiment 2.4](#experiment-24--beaglebone-black-optional-hardware) BeagleBone Black (1–2 hours); the [board memory challenge](#advanced-challenge--embedded-board-memory-discrepancy). None is required to complete the module. |
 | **You will produce** | An experiment record, a `/proc/meminfo` parser that passes the project's tests, a CPU-list program, debugging logs, a spoken explanation and a reflection. |
 | **Instructor material** | A separate [instructor guide](instructor-guide.md). Open it only after recording your own reasoning. |
@@ -77,10 +77,10 @@ Replace `-container` with `-host`, `-wsl`, `-vm` or `-beaglebone` to match where
 
 | Term | Meaning | How Linux shows it |
 | --- | --- | --- |
-| Package (socket) or SoC | A physical processor chip | `physical_package_id`; `lscpu` "Socket(s)" |
+| Package (socket) | A physical processor chip, which on PCs and servers usually sits in a socket. In an SoC the CPU cores share one chip with memory controllers and peripherals, and how Linux reports "packages" for it depends on the platform | `physical_package_id`; `lscpu` "Socket(s)" |
 | Core | An execution unit inside a package | `core_id`; "Core(s) per socket" |
-| Hardware thread | One of the instruction streams a core runs at the same time with SMT (for example, Intel Hyper-Threading); threads share the core's execution resources | `core_cpus_list`; "Thread(s) per core" |
-| Logical CPU | What the Linux scheduler runs tasks on: one per hardware thread, or one per core without SMT | `/sys/devices/system/cpu/cpuN`; `processor` entries in `/proc/cpuinfo` |
+| Hardware thread | An instruction stream that a core executes. Every core has at least one; with SMT (for example, Intel Hyper-Threading) a core runs two or more at the same time, and they share the core's execution resources | `core_cpus_list`; "Thread(s) per core" |
+| Logical CPU | What the Linux scheduler runs tasks on: one per hardware thread, so one per core without SMT | `/sys/devices/system/cpu/cpuN`; `processor` entries in `/proc/cpuinfo` |
 | Architecture | The instruction set, such as x86-64, ARMv7 or AArch64 | Module 01: `uname -m` |
 | Model | A specific processor design | Architecture-specific fields in `/proc/cpuinfo` |
 | Topology | How logical CPUs map onto threads, cores, clusters, dies and packages | `/sys/devices/system/cpu/cpuN/topology/` |
@@ -89,24 +89,44 @@ Replace `-container` with `-host`, `-wsl`, `-vm` or `-beaglebone` to match where
 
 ```mermaid
 flowchart TB
-    PKG["Physical package or SoC"] --> CORE["Cores"]
-    CORE --> THR["Hardware threads<br/>(only with SMT)"]
-    THR --> LCPU["Linux logical CPUs: cpu0, cpu1, ...<br/>possible, present, online"]
-    LCPU --> CPUSET["cgroup cpuset:<br/>CPUs a group of tasks may use"]
-    CPUSET --> AFF["Task affinity:<br/>CPUs this process may run on"]
-    AFF --> QUOTA["cgroup CPU quota:<br/>how much CPU time, not which CPUs"]
-    HV["Hypervisor (in a VM)"] -.->|"defines the topology the guest sees"| LCPU
-    HP["CPU hotplug"] -.->|"takes CPUs online or offline"| LCPU
+    subgraph TOPO["Topology presented to Linux"]
+        direction TB
+        PKG["Processor package (socket),<br/>or the CPU cores of an SoC"]
+        CORE["Cores"]
+        THR["Hardware threads:<br/>one per core, or more with SMT"]
+        LCPU["Linux logical CPUs: cpu0, cpu1, ...<br/>possible, present, online"]
+        PKG --> CORE --> THR --> LCPU
+    end
+    subgraph SEL["A. CPU selection: which CPUs a task may run on"]
+        direction TB
+        ONL["CPUs online in the system"]
+        CPUSET["Effective cgroup cpuset"]
+        AFF["Task affinity mask"]
+        ELIG["Eligible CPUs:<br/>allowed by all three"]
+        ONL --> ELIG
+        CPUSET --> ELIG
+        AFF --> ELIG
+    end
+    subgraph BW["B. CPU bandwidth: how much CPU time"]
+        QUOTA["cgroup CPU quota:<br/>CPU time per period;<br/>does not choose CPUs"]
+    end
+    LCPU --> SEL
+    LCPU --> BW
+    HV["Hypervisor (in a VM)"] -.->|"defines the topology the guest sees"| TOPO
+    HP["CPU hotplug"] -.->|"takes CPUs online or offline"| ONL
 ```
 
+The topology describes what exists. After it come two separate kinds of restriction: **A**
+decides *which* CPUs a task may run on, and **B** limits *how much* CPU time it may use.
 Each box answers a different question, so each gives a different count:
 
 - **How many logical CPUs exist?** Not the number of physical cores: with SMT, one core
   appears as two or more logical CPUs.
 - **How many are online?** The kernel can take CPUs offline, and numbering can then have
   gaps, such as `0-1,3`. A number like `cpu3` is a kernel index, not a physical location.
-- **How many may this process use?** Affinity and cpusets can restrict a process, or a
-  whole container, to a subset of the online CPUs.
+- **How many may this process use?** A task may run only on CPUs that are online, inside
+  its cgroup's effective cpuset, and in its own affinity mask. Affinity and cpusets can
+  restrict a process, or a whole container, to a subset of the online CPUs.
 - **How much CPU time may it consume?** A quota limits time, not CPUs. A container can be
   allowed to run on eight CPUs and still receive only half of one CPU's time.
 
@@ -145,8 +165,14 @@ flowchart TB
 - **Unused memory is wasted memory.** Linux keeps recently read file data in the page
   cache. `MemFree` falls as the cache grows, yet most of that cache can be reclaimed the
   moment applications need memory.
+- **`Cached` is not all cheap to drop, and it already includes `Shmem`.** `Shmem` (tmpfs
+  and shared memory) is reported on its own line but is also counted inside `Cached`, so
+  never add the two. Clean file cache can be discarded and re-read from disk; tmpfs and
+  shared-memory pages have no file on disk to fall back on and can only be moved to swap.
 - **`MemAvailable` is an estimate**, calculated by the kernel from free memory, reclaimable
-  cache and slab, and the reserves it keeps for itself. It exists since Linux 3.14.
+  cache and slab, and the reserves it keeps for itself. It counts only the file-backed
+  part of the page cache, and only part of that, so do not compute "available" as
+  `MemFree` + `Cached`. It exists since Linux 3.14.
 - **Swap is not RAM.** It is storage that the kernel can move rarely used pages to.
 - **A container limit is accounting, not hardware.** It caps how much memory a group of
   tasks may be charged for, whatever the machine contains.
@@ -403,15 +429,39 @@ these report inside the container: `lscpu`, `nproc`, `getconf _NPROCESSORS_ONLN`
    fi
    ```
 
-4. **Controlled change:** inside the container, create a 300 MiB file in `/tmp`, read it,
-   and watch the cgroup's memory charge and the kernel's system-wide counters. Delete the
-   file afterwards:
+   These commands assume that the container's own cgroup files appear directly under
+   `/sys/fs/cgroup`, as they do in the documented Docker setup. `/proc/self/cgroup` shows
+   which cgroup the process belongs to, and `/proc/self/mountinfo` shows where each cgroup
+   filesystem is mounted and which directory of that hierarchy forms the mount's root (its
+   fourth field). On a host, in a nested hierarchy or under another runtime, the controller
+   files can be in a subdirectory: remove the mount's root from the start of the cgroup path,
+   then look in that remaining path under the mount point. If a file is missing at the path
+   shown, check this before concluding that the interface does not exist.
+
+4. **Controlled change:** inside the container, create a 300 MiB file, read it, and watch
+   the cgroup's memory charge and the kernel's system-wide counters. Delete the file
+   afterwards.
+
+   **Safety check first.** The file must go on a disk-backed filesystem. On `tmpfs` (or
+   `ramfs`) the file itself is stored in memory and is charged to the container: with a
+   256 MiB limit, a 300 MiB file there can push the container into its memory limit or an
+   out-of-memory kill. Do not assume that any directory is disk-backed; check it:
 
    ```sh
-   dd if=/dev/zero of=/tmp/efa-cache.bin bs=1M count=300 status=none
-   cat /tmp/efa-cache.bin > /dev/null
+   dir=/tmp                     # candidate directory for the test file
+   stat -f -c %T "$dir"         # must not be tmpfs or ramfs
+   df -h "$dir"                 # needs at least 400 MiB available
+   ```
+
+   If `/tmp` fails either check, try another directory you can write to, such as the
+   project's `build/` directory, and run both checks on it. If no directory passes, skip
+   this step and record "not performed: no disk-backed directory with enough space".
+
+   ```sh
+   dd if=/dev/zero of="$dir/efa-cache.bin" bs=1M count=300 status=none
+   cat "$dir/efa-cache.bin" > /dev/null
    # re-read the memory files from step 3 and MemTotal, Cached from /proc/meminfo
-   rm /tmp/efa-cache.bin
+   rm "$dir/efa-cache.bin"
    ```
 
 **Observation table:**
@@ -610,6 +660,14 @@ Swap total: <bytes> bytes (<MiB> MiB)
 Swap free: <bytes> bytes (<MiB> MiB)
 ```
 
+This is a **system-wide (kernel) view**: what `sysconf()`, `sysinfo()` and
+`/proc/meminfo` report about the whole system. The program does not calculate the
+resource budget of the current process. It does not report the process's CPU affinity,
+the effective cgroup cpuset, the cgroup CPU quota or the cgroup memory limit. So the
+online CPU count is not necessarily the number of CPUs your process can use, and inside a
+container the memory values are not necessarily the container's allowance; Experiment 2.3
+shows the difference.
+
 Each source was chosen for a reason. Look at the difference between:
 
 - **calling a library function:** `sysconf()`, which may read files for you;
@@ -737,6 +795,12 @@ matching call only.
 Many kernel interfaces use the CPU-list format: `online`, `offline`, `possible`,
 `Cpus_allowed_list` and the cgroup `cpuset` files. Write a program that counts the CPUs in
 such a list, without help from the guided code.
+
+The challenge covers only the simple notation defined in requirement 2: single numbers,
+ranges and comma-separated combinations of them, which is what these interfaces print.
+Some other kernel interfaces, such as certain boot parameters, also accept extended forms
+such as grouped ranges (`100-2000:2/25`) or `N` for the last CPU; your program does not
+need to handle them, and should not claim to.
 
 Put the source in `evidence/local/cpu-list-count.c`. Requirements:
 
@@ -902,7 +966,8 @@ $ cat /sys/fs/cgroup/memory/memory.limit_in_bytes
    container.
 2. Using Diagram 3, explain where `free` gets its numbers and where the limit is stored.
 3. Make a controlled change: write a file larger than the limit inside the container, and
-   watch the charge and the limit-event counter (Experiment 2.3, step 4).
+   watch the charge and the limit-event counter (Experiment 2.3, step 4, including its
+   safety check: never write the file to tmpfs).
 4. State what a program inside the container should read to learn its memory budget.
 
 **Answer before the hints:** Is the limit being ignored, or just not shown? Which of

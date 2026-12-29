@@ -49,7 +49,7 @@ Every observation labelled **validated** comes from one workstation on 29 Decemb
 | Stage 4 (tracing, parser, breaking, challenge) | 2–2.5 h |
 | Stage 5 (two or three scenarios) | 45–60 min |
 | Stages 6 and 7, knowledge check | 45 min |
-| **Essential total** | **about 7–8 h of learner time**; the learner guide's 5–6 h is the target for experienced learners and must be checked in the pilot |
+| **Essential total** | **about 7–8 h of learner time**, the estimate stated in the learner guide; check it against pilot timings |
 | Experiment 2.3 | 1.5 h |
 | CPU utilisation activity | 45 min |
 | Experiment 2.4 and the board challenge | 1–2 h |
@@ -60,9 +60,11 @@ Issues to expect:
   steps of Scenarios A and C run from a host terminal.
 - On cgroup v1, the v2 file names do not exist. That is an environment difference, not a
   learner error.
-- Some distributions mount `/tmp` as tmpfs. File data there is shared memory, so
-  Experiment 2.2 Part C shows `Shmem` rising and `MemAvailable` falling. Accept either path
-  with a correct explanation.
+- Some distributions and runtimes mount `/tmp` as tmpfs. A file written there is stored in
+  memory and, inside a container, is charged to the container's memory limit. Experiment
+  2.2 Part C and Experiment 2.3 step 4 therefore require learners to check the directory
+  with `stat -f -c %T` and `df -h` first, and to skip the write if no disk-backed directory
+  is available. Do not let learners write the test file to tmpfs.
 - On WSL 2 the boot `Memory:` line reported only 4124088K free of 16601724K physical: WSL
   starts small and adds memory later. Do not use WSL boot numbers to explain
   free-memory behaviour.
@@ -73,8 +75,9 @@ Issues to expect:
 
 **CPUs**
 
-- Linux schedules on **logical CPUs**: one per hardware thread with SMT, or one per core
-  without it. A count of logical CPUs is not a count of cores.
+- Linux schedules on **logical CPUs**: one per hardware thread. Every core has at least one
+  hardware thread, and with SMT it has two or more, so a count of logical CPUs is not a
+  count of cores. What Linux reports as a "package" on an SoC is platform-dependent.
 - `possible`, `present` and `online` are kernel masks; online CPUs are a subset of present
   ones, which are a subset of possible ones. `offline` lists CPUs that are not online,
   including those above the kernel limit. The file is an empty line when there are none.
@@ -85,7 +88,10 @@ Issues to expect:
   `sysconf(_SC_NPROCESSORS_*)`. **Per process:** `sched_getaffinity()`, which is what
   `nproc` uses, and `Cpus_allowed_list`. **Per cgroup:** `cpuset.cpus.effective`, and
   `cpu.max` for time.
-- A quota limits CPU *time* per period, not which CPUs may be used.
+- A task may run only on CPUs that are online, in its cgroup's effective cpuset and in its
+  affinity mask (CPU selection). A quota is a separate restriction: it limits CPU *time*
+  per period, not which CPUs may be used (CPU bandwidth). Diagram 1 shows the two as
+  separate branches.
 - `_SC_NPROCESSORS_CONF` and `_SC_NPROCESSORS_ONLN` were added to POSIX in 2024. glibc
   reads sysfs: the `online` file for ONLN; a scan of `/sys/devices/system/cpu` (glibc 2.35)
   or the `possible` file (glibc 2.39) for CONF. When `online` cannot be opened, it falls
@@ -106,6 +112,12 @@ Issues to expect:
   happens on 32-bit systems with 4 GiB or more of RAM plus swap.
 - "kB" in `/proc/meminfo` means 1024 bytes (`show_val_kb()` shifts page counts by
   `PAGE_SHIFT - 10`).
+- `Cached` includes `Shmem` (tmpfs and shared memory), so the two must not be added.
+  tmpfs and shared-memory pages are swap-backed: they cannot be dropped like clean file
+  cache, only swapped out. `MemAvailable` (`si_mem_available()` in `mm/show_mem.c`) adds
+  free pages minus reserves, part of the file LRU lists (which exclude swap-backed pages)
+  and part of reclaimable slab. A learner who computes "available" as `MemFree` + `Cached`
+  is wrong.
 - glibc computes `_SC_PHYS_PAGES` and `_SC_AVPHYS_PAGES` from `sysinfo()`, so
   `_AVPHYS_PAGES` means free pages, **not** MemAvailable. Neither query is POSIX.
 - `free` parses `/proc/meminfo`. Its "used" column is total − free − buff/cache in procps
@@ -246,8 +258,19 @@ counter in `memory.events` rises during the controlled change. With coreutils 9.
 later, `nproc` may report fewer CPUs because of the quota. If a learner's cgroup v2
 results differ from this, investigate with them; do not mark them wrong.
 
+The commands in step 3 assume the container's own cgroup files appear directly under
+`/sys/fs/cgroup`, which holds for the documented Docker setup. On a host, in a nested
+hierarchy or under another runtime, the learner must resolve the path: take the cgroup
+path from `/proc/self/cgroup`, remove the mount's root (field 4 of the cgroup line in
+`/proc/self/mountinfo`), and look under the mount point. On the validation system (v1),
+both the cgroup path and the mount root were `/docker/<id>`, so the files were directly
+under each controller's mount point. A "No such file" result at the example path is not
+proof that the interface is absent.
+
 Good answers to "how should a program size itself" check affinity, then the cgroup CPU
 quota and the memory limit, and fall back to system-wide values only when no limit is set.
+`system-info` itself does none of this: it reports a system-wide kernel view only, and
+learners should say so when they compare it with the cgroup files.
 
 ### CPU utilisation activity
 
@@ -283,7 +306,9 @@ The learner must report what they observed rather than this expectation.
 - **W2.** An indeterminate value is a valid answer from the system ("cannot tell"), not a
   failure of the request.
 - **W3.** `sysconf()` exposes CPU counts portably (POSIX.1-2024). `sysinfo()` gives typed
-  totals with no parsing. MemAvailable exists only in `/proc/meminfo`.
+  totals with no parsing. MemAvailable exists only in `/proc/meminfo`. All three are
+  system-wide sources: the program reports a kernel view of the system, not the process's
+  effective budget (affinity, cpuset, CPU quota and memory limit are not reported).
 - **W4.** The fields are counts of `mem_unit` bytes. With `mem_unit` 1, ignoring it is
   invisible; the unit test exercises `mem_unit` 4096, 0 and overflow directly.
 - **W5.** Multiplying first could overflow before the check, which for unsigned values
@@ -516,7 +541,9 @@ accepts overlapping or unordered entries, or that crashes.
   3. Reproduce with the page-cache experiment.
   4. Consider trends.
 - **Root cause:** none from this evidence. MemFree is 3.6 % but MemAvailable is 62 %;
-  Cached (56 %) holds most of the difference, and most of it is reclaimable page cache.
+  Cached (56 %) holds most of the difference, and most of it is reclaimable page cache. A
+  strong answer notes that this depends on how much of `Cached` is `Shmem`, which the
+  evidence does not show, and that `MemAvailable` already accounts for that.
 - **Diagnostic action:** monitor MemAvailable and swap activity over time, and look for
   steady growth of a process's memory (Module 03) or of `SUnreclaim`. Out-of-memory events
   in the kernel log would show real pressure.

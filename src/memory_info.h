@@ -7,8 +7,8 @@
 /*
  * Convert a struct sysinfo memory field, which counts units of mem_unit bytes,
  * to bytes. A mem_unit of 0 means the count is already in bytes (kernels
- * before Linux 2.3.23). Returns 0, or -1 if the result does not fit in
- * 64 bits, in which case *bytes is unchanged.
+ * before Linux 2.3.23). Returns 0, or -1 if bytes is NULL or the result does
+ * not fit in 64 bits, in which case *bytes is unchanged.
  */
 int sysinfo_to_bytes(unsigned long count, unsigned int mem_unit, uint64_t *bytes);
 
