@@ -8,6 +8,9 @@
   "workspaceMount": "source=${localWorkspaceFolder},target=/workspaces/${localWorkspaceFolderBasename},type=bind",
   "remoteUser": "vscode",
   "updateRemoteUserUID": true,
+  "containerEnv": {
+    "EFA_CONTAINER": "1"
+  },
   "customizations": {
     "vscode": {
       "extensions": [

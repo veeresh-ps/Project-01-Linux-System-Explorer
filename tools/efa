@@ -41,10 +41,12 @@ def doctor() -> int:
         print(f"[OK]   EFA project: {root}")
     else:
         print("[WARN] Not inside an EFA project directory.")
+        print("[WARN] Run commands from the repository or a directory below it.")
 
     if missing:
         print("\nMissing required tools: " + ", ".join(missing))
         print("Open the repository in its EFA Dev Container and run 'efa doctor' again.")
+        print("Host-only validation may lack the complete container toolchain.")
         return 1
 
     print("\nEnvironment checks passed.")

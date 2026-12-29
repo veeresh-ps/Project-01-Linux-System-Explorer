@@ -36,6 +36,13 @@ docker run --rm -it -v "$PWD:/workspaces/linux-system-explorer" -w /workspaces/l
 
 The manual Docker command runs as the image's non-root `vscode` user. On Linux, files created in the mounted directory may be owned by UID 1000.
 
+## Development environment behavior
+
+The VS Code Dev Container uses `updateRemoteUserUID` so the `vscode` account matches the
+host user on Linux and macOS. The Docker image also works manually as a non-root
+`vscode` user. Container experiments use the host kernel visible inside Docker; they
+do not emulate BeagleBone Black hardware.
+
 ## EFA commands
 
 ```bash
