@@ -23,6 +23,7 @@ RUN apt-get update \
         less \
         make \
         procps \
+        psmisc \
         python3 \
         strace \
         util-linux \

@@ -5,7 +5,7 @@ implementing focused C features and explaining evidence across the following six
 
 1. [System Identity and Kernel Information](../modules/01-system-identity/README.md)
 2. [CPU and Memory Information](../modules/02-cpu-memory/README.md)
-3. Processes and Runtime Information
+3. [Processes and Runtime Information](../modules/03-processes-runtime/README.md)
 4. Filesystems and Storage
 5. Networking Information
 6. Hardware and Device Information
@@ -19,8 +19,8 @@ attempting the exploration and implementation tasks. Record observations in
 Use the [Reusable Module Template](../modules/MODULE_TEMPLATE.md) to understand the
 required learning sequence.
 
-Modules 01 and 02 are complete learner modules. Each keeps its instructor answer key in a
-separate file that is not part of the learner workflow.
+Modules 01, 02 and 03 are complete learner modules. Each keeps its instructor answer key in
+a separate file that is not part of the learner workflow.
 
 ## Instructor workflow
 
