@@ -1,7 +1,7 @@
 /*
  * Project 01 - Linux System Explorer
  *
- * First experiment: obtain the running system's identity using uname(2).
+ * First experiment: obtain the running kernel's identity using uname(2).
  * Build: make
  * Run:   ./build/system-info
  */
@@ -18,8 +18,8 @@ int main(void)
         return 1;
     }
 
-    printf("System name: %s\n", system_info.sysname);
-    printf("Node name: %s\n", system_info.nodename);
+    printf("Kernel system name: %s\n", system_info.sysname);
+    printf("UTS node name: %s\n", system_info.nodename);
     printf("Kernel release: %s\n", system_info.release);
     printf("Kernel version: %s\n", system_info.version);
     printf("Machine architecture: %s\n", system_info.machine);

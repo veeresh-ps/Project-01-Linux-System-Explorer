@@ -31,10 +31,29 @@ If you do not use VS Code, you can build and enter the same environment manually
 
 ```bash
 docker build -t efa-linux-explorer .
-docker run --rm -it -v "$PWD:/workspaces/linux-system-explorer" -w /workspaces/linux-system-explorer efa-linux-explorer
+docker run --rm -it --user "$(id -u):$(id -g)" \
+  -v "$PWD:/workspaces/linux-system-explorer" \
+  -w /workspaces/linux-system-explorer \
+  efa-linux-explorer
 ```
 
-The manual Docker command runs as the image's non-root `vscode` user. On Linux, files created in the mounted directory may be owned by UID 1000.
+On a native Linux host, the `--user` option runs the process with the current host
+UID/GID, avoiding mismatched ownership for files in the bind mount. This numeric user
+may not have the `vscode` name inside the container, but remains non-root. Without the
+option, the image's non-root `vscode` account uses an available UID/GID, which is not
+guaranteed to match your host account.
+
+## Development environment behavior
+
+The Dev Container requests remote-user UID/GID adjustment with
+`updateRemoteUserUID`. This setting is intended to align ownership for Linux hosts;
+this project does not guarantee UID/GID matching on Windows with WSL 2 or macOS.
+Filesystem ownership and translation on those platforms depend on Docker Desktop and
+the mounted filesystem. On those platforms, prefer opening the project in the Dev
+Container rather than assuming a numeric ownership mapping for the manual command.
+The manual Docker command does not perform Dev Container UID adjustment. In all cases
+the container uses the host kernel visible inside Docker; it does not emulate
+BeagleBone Black hardware.
 
 ## EFA commands
 
@@ -53,7 +72,8 @@ make clean
 
 ## First experiment — System identity
 
-Read [Experiment 01 — Identify the Linux system](docs/experiment-01-system-identity.md).
+Start with [Module 01 — System Identity and Kernel Information](docs/modules/01-system-identity/README.md)
+and complete [Experiment 01 — Identify the Linux system](docs/experiment-01-system-identity.md).
 
 You will inspect `uname`, `/etc/os-release` and `/proc/version`, then build and run a C program that calls `uname()`.
 
@@ -63,7 +83,11 @@ make
 efa check
 ```
 
-Record your observations in `evidence/experiment-01.md`. Explain the difference between Linux distribution identity and running kernel identity.
+Record your observations in a platform-labeled file such as
+`evidence/local/experiment-01-container.md` or `evidence/local/experiment-01-host.md`.
+Git ignores `evidence/local/` because the output contains hostnames and other
+identifiers. Explain the difference between Linux distribution identity and running
+kernel identity.
 
 ## Target platform and scope
 
@@ -78,20 +102,46 @@ Record your observations in `evidence/experiment-01.md`. Explain the difference 
 
 ## Repository structure
 
+The following is the current repository structure, including the Module 01 additions:
+
 ```text
 .
 ├── .devcontainer/
 │   └── devcontainer.json
+├── .dockerignore
+├── .efa-project
+├── .gitignore
+├── Dockerfile
+├── LICENSE
+├── Makefile
+├── README.md
 ├── docs/
-│   └── experiment-01-system-identity.md
+│   ├── assessments/
+│   │   └── rubric.md
+│   ├── experiment-01-system-identity.md
+│   ├── learning-guide/
+│   │   └── README.md
+│   └── modules/
+│       ├── 01-system-identity/
+│       │   ├── README.md
+│       │   └── instructor-guide.md
+│       ├── MODULE_TEMPLATE.md
+│       └── README.md
+├── evidence/
+│   └── templates/
+│       ├── debugging-log.md
+│       ├── experiment.md
+│       └── reflection.md
 ├── src/
 │   └── main.c
+├── tests/
+│   └── test-system-info.sh
 ├── tools/
 │   └── efa
-├── Dockerfile
-├── Makefile
-└── .efa-project
 ```
+
+Module 01 is implemented with a separate instructor guide. Modules 02–06 remain planned.
+The reusable module template and assessment rubric support future module work.
 
 ## Troubleshooting
 
