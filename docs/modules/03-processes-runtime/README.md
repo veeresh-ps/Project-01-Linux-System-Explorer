@@ -194,11 +194,14 @@ come from different places, so they can disagree. Captured in the project contai
 | through a symbolic link named `linkname-is-long-xyz` that points to `sleep` | `linkname-is-lon` (cut to 15 bytes) | `/tmp/m3fix/bin/linkname-is-long-xyz 60` | `/usr/bin/sleep` |
 | a Python program that called `prctl(PR_SET_NAME, "renamed-by-prctl")` | `renamed-by-prct` | `python3 -c ...` | `/usr/bin/python3.12` |
 
-A process can rename any of its own threads with
-[prctl(2)](https://man7.org/linux/man-pages/man2/prctl.2.html) `PR_SET_NAME` or by writing to
-`/proc/self/task/TID/comm`, and each thread can have a different name
-([proc_pid_comm(5)](https://man7.org/linux/man-pages/man5/proc_pid_comm.5.html)). Another
-process cannot rename it: writing to its `comm` file fails. So `comm` and `cmdline` are
+Each thread has its own command name
+([proc_pid_comm(5)](https://man7.org/linux/man-pages/man5/proc_pid_comm.5.html)). A thread
+can change its own command name with
+[prctl(2)](https://man7.org/linux/man-pages/man2/prctl.2.html) `PR_SET_NAME`; this changes
+only the thread that calls it. A process can also change the command name of another
+thread in its own thread group by writing to `/proc/self/task/TID/comm`. A process outside
+that thread group cannot use this interface to rename the target thread: writing to its
+`comm` file fails. So `comm` and `cmdline` are
 labels that the process, or whoever started it, chose. Only `exe` tells you which file the
 kernel loaded, and reading it needs permission (Stage 2). `pgrep` and `ps -o comm` match
 and show `comm`; this is why `pgrep` can miss a process that renamed itself.
@@ -1354,16 +1357,23 @@ $ ps -o pid,stat,psr,%cpu,comm -p 8914,8915,8916,8917
 3. What does the PSR column (the CPU the task last ran on) suggest?
 4. Reproduce it with **your own** processes, then stop them. The commands pin all four
    loops to the first CPU your shell is allowed to use, which is CPU 0 on most systems but
-   not inside a container or cgroup that excludes it. `kill $(jobs -p)` stops every
-   background job of this shell, which are only processes you started:
+   not inside a container or cgroup that excludes it. They read the shell's own status
+   file: `$$` expands to the shell's PID, whereas `/proc/self` would refer to `sed`, the
+   process that reads the file. The commands record the PID of each loop in `pids`, and
+   inspect and stop only those four processes, so other background jobs are not affected:
 
    ```sh
-   cpu=$(sed -n 's/^Cpus_allowed_list:[[:space:]]*\([0-9][0-9]*\).*/\1/p' /proc/self/status)
+   cpu=$(sed -n 's/^Cpus_allowed_list:[[:space:]]*\([0-9][0-9]*\).*/\1/p' "/proc/$$/status")
    echo "pinning to CPU $cpu"
-   for i in 1 2 3 4; do taskset -c "$cpu" sh -c 'while :; do :; done' & done
+   pids=""
+   for i in 1 2 3 4; do
+       taskset -c "$cpu" sh -c 'while :; do :; done' &
+       pids="$pids $!"
+   done
    sleep 60; cat /proc/loadavg; nproc
-   ps -o pid,stat,psr,%cpu,comm -p "$(jobs -p | paste -sd, -)"
-   kill $(jobs -p)
+   pid_list=$(printf '%s\n' $pids | paste -sd, -)
+   ps -o pid,stat,psr,%cpu,comm -p "$pid_list"
+   kill $pids
    ```
 
    Measure the utilisation with the two-sample method from Module 02 while they run. If

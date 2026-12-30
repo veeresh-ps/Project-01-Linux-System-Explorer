@@ -120,9 +120,10 @@ Issues to expect:
   than 15 bytes. `status` is labelled and escapes the name. UIDs appear only in `status`.
 - **`comm`, `cmdline` and `exe`.** `comm` is a per-thread name of at most 15 bytes for
   ordinary tasks. `execve()` sets it from the last component of the path passed to it, so
-  a symbolic link's own name is used. A thread can change its own name, or that of any
-  thread in its thread group, with `prctl(PR_SET_NAME)` or by writing
-  `/proc/self/task/TID/comm` ([proc_pid_comm(5)](https://man7.org/linux/man-pages/man5/proc_pid_comm.5.html)).
+  a symbolic link's own name is used. `prctl(PR_SET_NAME)` changes the name of the
+  calling thread only. Writing `/proc/self/task/TID/comm` can also change the name of
+  another thread in the same thread group; a process outside that thread group cannot
+  rename the thread this way ([proc_pid_comm(5)](https://man7.org/linux/man-pages/man5/proc_pid_comm.5.html)).
   `cmdline` is `argv` as stored in the process's memory: `argv[0]` is chosen by the caller
   (`exec -a`) and can be overwritten later. `exe` is the file the kernel loaded, with
   symbolic links resolved. Only `exe` identifies the program, and it needs ptrace access.
