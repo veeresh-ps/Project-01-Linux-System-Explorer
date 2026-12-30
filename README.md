@@ -68,8 +68,13 @@ You can also use the underlying Make targets:
 make                # build ./build/system-info
 make test           # parser fixtures, unit tests and integration tests
 make test-meminfo   # only the /proc/meminfo parser tests
+make test-proc-stat # only the /proc/PID/stat parser tests
 make clean
 ```
+
+On GitHub, the [CI workflow](.github/workflows/ci.yml) runs `make test` with GCC and Clang
+on an Ubuntu 24.04 runner, and again inside the project's container image. The tests read
+only standard Linux kernel interfaces; board-specific experiments are not part of CI.
 
 ## First experiment — System identity
 
@@ -127,6 +132,9 @@ Module 03 additions:
 .
 ├── .devcontainer/
 │   └── devcontainer.json
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── .dockerignore
 ├── .efa-project
 ├── .gitignore

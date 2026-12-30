@@ -30,7 +30,7 @@ area:
 
 | | |
 | --- | --- |
-| **Essential path** | One Linux environment; the Ubuntu 24.04 Dev Container is recommended. About 8–9 hours. |
+| **Essential path** | One Linux environment; the Ubuntu 24.04 Dev Container is recommended. About 10 hours (9 h 30 min to 10 h 15 min), including the `proc-ancestry` challenge. |
 | **Advanced extensions** | [Experiment 3.6](#experiment-36--processes-inside-a-container-advanced) PID namespaces in containers (about 45 minutes); [Experiment 3.7](#experiment-37--per-process-cpu-usage-advanced) per-process CPU usage (about 45 minutes); [Experiment 3.8](#experiment-38--beaglebone-black-optional-hardware) BeagleBone Black (1–2 hours); the [start-time stretch task](#stretch--wall-clock-start-time). None is required to complete the module. |
 | **You will produce** | A process model, an experiment record, your own process explorer in C, your own `/proc/PID/stat` parser that passes the project's tests, a `proc-ancestry` program, debugging logs, a demonstration and a reflection. |
 | **Instructor material** | A separate [instructor guide](instructor-guide.md). Open it only after recording your own reasoning. |
@@ -40,7 +40,7 @@ area:
 | 1 Understand | Investigate `/proc` without any tools, then build a process model | Opening-challenge notes, annotated diagrams, predictions |
 | 2 Explore | Investigate process tools and procfs interfaces, and prove where each gets its data | Interface notes, traces |
 | 3 Experiment | Experiments 3.1–3.5: identity, hierarchy, states, procfs, runtime | Completed worksheet |
-| 4 Build | Write a process explorer in six milestones, trace the reference design, break it, solve a challenge | Source, passing tests, answers |
+| 4 Build | Write a process explorer in six milestones, trace the reference design, break it, solve the `proc-ancestry` challenge | Source, passing tests, answers, challenge results |
 | 5 Debug | Investigate four realistic misreadings and failures | Debugging logs |
 | 6 Explain | Explain the mechanism and give a 3–5 minute demonstration | Diagram, explanation, demonstration |
 | 7 Reflect | Assess what you can now do alone | Reflection and competency self-assessment |
@@ -52,6 +52,8 @@ exists in `evidence/local/`:
 - [ ] **M-Sources:** you proved, with a trace, where `ps` gets its data (Stage 2).
 - [ ] **M-Witness:** you observed sleeping, stopped and zombie processes, and explained each (Stage 3).
 - [ ] **M-Builder:** your process explorer and your `stat` parser pass their checks (Stage 4).
+- [ ] **M-Independent:** your `proc-ancestry` program meets every pass criterion, built
+  without step-by-step guidance (Stage 4).
 - [ ] **M-Detective:** you solved two debugging scenarios with evidence (Stage 5).
 - [ ] **M-Teacher:** you demonstrated the mechanism to someone else (Stage 6).
 
@@ -174,13 +176,32 @@ creation here; it is covered in depth in TLPI chapters 24–28.
 | PPID | The PID of the parent process | `getppid()`; `PPid:` in `status`; field 4 of `stat` |
 | Real UID | The user who owns the process | `getuid()`; first value of `Uid:` in `status` |
 | Effective UID | The user whose permissions the kernel checks | `geteuid()`; second value of `Uid:` |
-| Command name | Up to 15 bytes taken from the executable file name, for most processes | `Name:` in `status`; field 2 of `stat`; `comm` |
-| Command line | The arguments the process was started with, if it has not changed them | `/proc/PID/cmdline` |
-| Executable | The file the process is running | `/proc/PID/exe` |
+| Command name (`comm`) | A short name of up to 15 bytes for most processes, kept per thread. At `execve()` the kernel sets it from the last part of the path used to start the program, so a symbolic link's name is used, not its target's. A thread can change it at any time | `Name:` in `status`; field 2 of `stat`; `/proc/PID/comm` |
+| Command line | The arguments (`argv`) as they are in the process's memory: `argv[0]` is whatever the starting program passed, and the process can overwrite the strings later | `/proc/PID/cmdline` |
+| Executable | The file the kernel actually loaded, with symbolic links resolved | `/proc/PID/exe` |
 
 A PID is an **identifier, not an identity**. When a process ends, its PID is eventually
 reused for a new, unrelated process. A PID that you wrote down a minute ago may now belong
 to something else.
+
+**Three names for one process.** The command name, the command line and the executable
+come from different places, so they can disagree. Captured in the project container
+(Ubuntu 24.04):
+
+| How the process was started | `comm` | `cmdline` | `exe` |
+| --- | --- | --- | --- |
+| `bash -c 'exec -a my-fake-name sleep 60'` | `sleep` | `my-fake-name 60` | `/usr/bin/sleep` |
+| through a symbolic link named `linkname-is-long-xyz` that points to `sleep` | `linkname-is-lon` (cut to 15 bytes) | `/tmp/m3fix/bin/linkname-is-long-xyz 60` | `/usr/bin/sleep` |
+| a Python program that called `prctl(PR_SET_NAME, "renamed-by-prctl")` | `renamed-by-prct` | `python3 -c ...` | `/usr/bin/python3.12` |
+
+A process can rename any of its own threads with
+[prctl(2)](https://man7.org/linux/man-pages/man2/prctl.2.html) `PR_SET_NAME` or by writing to
+`/proc/self/task/TID/comm`, and each thread can have a different name
+([proc_pid_comm(5)](https://man7.org/linux/man-pages/man5/proc_pid_comm.5.html)). Another
+process cannot rename it: writing to its `comm` file fails. So `comm` and `cmdline` are
+labels that the process, or whoever started it, chose. Only `exe` tells you which file the
+kernel loaded, and reading it needs permission (Stage 2). `pgrep` and `ps -o comm` match
+and show `comm`; this is why `pgrep` can miss a process that renamed itself.
 
 **Diagram 2 — Parents and children**
 
@@ -514,8 +535,9 @@ $ cut -c1-60 /proc/6368/stat
 6368 (x) S (y) S 6349 6348 6348 0 -1 1077936128 108 0 0 0 0 0
 ```
 
-That process runs a program whose file name is `x) S (y`. The name in parentheses in
-field 2 of `stat` is chosen by whoever named the file, and can contain spaces and
+That process was started through a symbolic link named `x) S (y`. The name in parentheses
+in field 2 of `stat` is the process's `comm`: it comes from the path used to start the
+program, or from the process itself (Stage 1), and can contain spaces and
 parentheses. If you split this line on spaces, field 3 appears to be `S` and field 4
 appears to be `(y)`, which is wrong. The numeric fields never contain `)`, so the name
 ends at the **last** `)` on the line. `status` labels every value but changes the name for
@@ -1023,7 +1045,11 @@ LC_ALL=C strace -e trace=openat,read,readlinkat,getdents64 ./build/system-info -
   procfs files. What does that comparison prove, and what would it fail to detect? Which
   checks in the script use a source that does not depend on procfs?
 
-### 4.5 Independent coding challenge — `proc-ancestry`
+### 4.5 Independent coding challenge — `proc-ancestry` (essential)
+
+This challenge is part of the essential path. It is your evidence for the rubric's
+**Independent challenge** category (10 points), so it comes with requirements and pass
+criteria but no step-by-step guidance.
 
 Write `evidence/local/proc-ancestry.c`, a program that prints a process and all its
 ancestors, using **your** parser from Milestone 6.
@@ -1326,17 +1352,23 @@ $ ps -o pid,stat,psr,%cpu,comm -p 8914,8915,8916,8917
 1. Using the definitions from Stage 2, explain what a load of 3.08 counts.
 2. Calculate CPU utilisation from the evidence. How can both numbers be true at once?
 3. What does the PSR column (the CPU the task last ran on) suggest?
-4. Reproduce it with **your own** processes, then stop them. `kill $(jobs -p)` stops every
+4. Reproduce it with **your own** processes, then stop them. The commands pin all four
+   loops to the first CPU your shell is allowed to use, which is CPU 0 on most systems but
+   not inside a container or cgroup that excludes it. `kill $(jobs -p)` stops every
    background job of this shell, which are only processes you started:
 
    ```sh
-   for i in 1 2 3 4; do taskset -c 0 sh -c 'while :; do :; done' & done
+   cpu=$(sed -n 's/^Cpus_allowed_list:[[:space:]]*\([0-9][0-9]*\).*/\1/p' /proc/self/status)
+   echo "pinning to CPU $cpu"
+   for i in 1 2 3 4; do taskset -c "$cpu" sh -c 'while :; do :; done' & done
    sleep 60; cat /proc/loadavg; nproc
-   jobs -p
+   ps -o pid,stat,psr,%cpu,comm -p "$(jobs -p | paste -sd, -)"
    kill $(jobs -p)
    ```
 
-   Measure the utilisation with the two-sample method from Module 02 while they run.
+   Measure the utilisation with the two-sample method from Module 02 while they run. If
+   `nproc` prints 1, there are no idle CPUs to compare against: record that, and explain
+   what the evidence above would look like on your system.
 5. Name another situation where the load average is high but the CPUs are idle. (Think
    about which other state Linux counts.)
 
@@ -1355,7 +1387,7 @@ Read what the load average counts, then divide by something.
 </details>
 <details><summary>Hint 3 — technical clue</summary>
 
-Four runnable tasks share CPU 0; the other 15 CPUs have nothing to run.
+In the evidence, four runnable tasks share CPU 0; the other 15 CPUs have nothing to run.
 
 </details>
 
@@ -1537,6 +1569,7 @@ evidence in `evidence/local/`:
 - [ ] explained system uptime and load average, and why load is not utilisation (Experiment 3.5);
 - [ ] recorded predictions before experiments;
 - [ ] implemented the process explorer (Milestones 1–6);
+- [ ] solved the `proc-ancestry` independent challenge, meeting every pass criterion;
 - [ ] handled at least one realistic failure case: exited process, permission denied or
       malformed data;
 - [ ] validated program output against independent Linux interfaces;
@@ -1550,7 +1583,7 @@ debugging and explanation.
 
 | Level | Required? | What it requires | What you may claim |
 | --- | --- | --- | --- |
-| **Essential** | Yes | The checklist above, in **one** Linux environment | "Module 03 complete", with the environment named |
+| **Essential** | Yes | The checklist above, including `proc-ancestry`, in **one** Linux environment | "Module 03 complete", with the environment named |
 | **Containers** | No | Experiment 3.6 | "Investigated PID namespaces in containers" |
 | **Per-process CPU** | No | Experiment 3.7 | "Measured per-process CPU usage from /proc/PID/stat" |
 | **Hardware** | No | Experiment 3.8 with your own board evidence | "Observed on BeagleBone Black Rev *X* running *image*", for the commands you ran |

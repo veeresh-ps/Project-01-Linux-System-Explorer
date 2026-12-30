@@ -52,6 +52,7 @@ kernel threads.
 | VS Code Dev Container startup and its process tree | **Not tested.** Checks used `docker run` and `docker exec` with the project image. The claim that a Dev Container terminal's ancestry ends at a PPID-0 process that is not PID 1 is inferred from `docker exec` behaviour |
 | BeagleBone Black (Experiment 3.8) | **Not tested** |
 | Pilot learner timings | **Not measured**; the times below are estimates |
+| GitHub Actions workflow `.github/workflows/ci.yml` | **Not yet run on GitHub.** Checked with `actionlint` (0 errors). The steps of both jobs were executed locally: the host job in a fresh `ubuntu:24.04` container as a non-root user (GCC 13.3 and Clang 18.1, all tests passing including the permission check), and the image job exactly as written |
 
 ## 2. Facilitating a pilot
 
@@ -65,7 +66,7 @@ kernel threads.
 | Stage 4: `proc-ancestry` | 45 min |
 | Stage 5 (two scenarios) | 45–60 min |
 | Stages 6 and 7, knowledge check | 60 min |
-| **Essential total** | **about 8–9 h of learner time**, the estimate stated in the learner guide; check it against pilot timings |
+| **Essential total** | **about 10 h of learner time**: the rows above add up to 9 h 30 min – 10 h 15 min, including `proc-ancestry`. This is the estimate stated in the learner guide; check it against pilot timings |
 | Experiments 3.6 and 3.7 | 45 min each |
 | Experiment 3.8 | 1–2 h |
 
@@ -117,6 +118,14 @@ Issues to expect:
   (`ps` uses it); the command name is printed raw with `%.64s` from a 64-byte buffer, so it
   can contain spaces, parentheses and newlines, and kernel threads can have names longer
   than 15 bytes. `status` is labelled and escapes the name. UIDs appear only in `status`.
+- **`comm`, `cmdline` and `exe`.** `comm` is a per-thread name of at most 15 bytes for
+  ordinary tasks. `execve()` sets it from the last component of the path passed to it, so
+  a symbolic link's own name is used. A thread can change its own name, or that of any
+  thread in its thread group, with `prctl(PR_SET_NAME)` or by writing
+  `/proc/self/task/TID/comm` ([proc_pid_comm(5)](https://man7.org/linux/man-pages/man5/proc_pid_comm.5.html)).
+  `cmdline` is `argv` as stored in the process's memory: `argv[0]` is chosen by the caller
+  (`exec -a`) and can be overwritten later. `exe` is the file the kernel loaded, with
+  symbolic links resolved. Only `exe` identifies the program, and it needs ptrace access.
 - **Access.** `stat`, `status` and `cmdline` are normally readable by all users. `exe`,
   `fd/`, `environ` and others need a ptrace access mode check
   (`PTRACE_MODE_READ_FSCREDS`); some `stat` fields read as 0 without it. The `hidepid`
@@ -145,6 +154,14 @@ Directory descriptor after exit (small C program, host):
 | reaped | `ESRCH` | — | `ESRCH` |
 | `open("/proc/PID")` again after reaping | `ENOENT` | | |
 | `read()` on a `stat` descriptor opened before the reap | `ESRCH` | | |
+
+`comm`, `cmdline` and `exe` (validated on host and container): `exec -a my-fake-name sleep`
+kept `comm` `sleep`, with `argv[0]` `my-fake-name`; starting `sleep` through a link named
+`linkname-is-long-xyz` gave `comm` `linkname-is-lon` and `exe` `/usr/bin/sleep`;
+`prctl(PR_SET_NAME, "renamed-by-prctl")` gave `comm` `renamed-by-prct`, which `pgrep`
+matched, while `exe` stayed the Python interpreter; a thread renamed itself
+`worker-thread` while the main thread stayed `python3`; writing another process's
+`/proc/PID/comm` as the same user failed with `EINVAL`.
 
 Other observations:
 
@@ -342,6 +359,10 @@ division truncates. `btime` is derived from the current wall clock minus the tim
 boot, so if the clock is stepped (manually or by NTP) the computed start time moves too.
 
 ## 8. Independent challenge — reference solution
+
+`proc-ancestry` is **essential**: it is required for completion and supplies the evidence
+for the rubric's Independent challenge category. A learner who skips it cannot score in
+that category and has not completed the module.
 
 Validated with GCC (host) and Clang (container) using the project flags, with
 `src/proc_stat.c` as the parser. It produced every pass-criteria result; the chain ended at
@@ -564,7 +585,11 @@ before PPID 0 without an error.
   interval, per CPU; check `procs_blocked` and per-process states; check affinity and
   cpusets (Module 02).
 - **Verification:** the reproduction gives a load near 4 with low system-wide utilisation;
-  removing the `taskset` lets the four loops spread over four CPUs.
+  removing the `taskset` lets the four loops spread over four CPUs. The learner command
+  pins to the first CPU in `Cpus_allowed_list`, not to CPU 0: under `--cpuset-cpus=2,3`,
+  `taskset -c 0` failed with `Invalid argument`, while the learner command pinned all
+  four loops to CPU 2 (validated). On a 1-CPU system there is no idle CPU to contrast;
+  accept an explanation instead.
 - **Common incorrect conclusions:** "load 3 = 300 %"; "buy a bigger server"; "the server
   needs more memory".
 
