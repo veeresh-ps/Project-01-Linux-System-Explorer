@@ -123,7 +123,9 @@ kernel build, runtime hostname, machine architecture, distribution, physical har
 `LC_ALL=C` stops programs from loading locale files, which removes unrelated lines.
 Ignore the `openat` lines for `/etc/ld.so.cache` and `libc.so.6`; they are the dynamic
 loader starting the program. The final `+++ exited with 0 +++` line reports the exit
-status.
+status. `./build/system-info` also reports CPU and memory information (added in
+Module 02), so its trace includes `openat` lines for `/sys/devices/system/cpu` and
+`/proc/meminfo`. They do not belong to the identity part; focus on the `uname` line.
 
 ### Predict first
 

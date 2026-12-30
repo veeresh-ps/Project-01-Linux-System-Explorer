@@ -59,14 +59,15 @@ BeagleBone Black hardware.
 
 ```bash
 efa doctor   # diagnose the development toolchain
-efa check    # build and run the basic project smoke test
+efa check    # build the program and run all project tests
 ```
 
 You can also use the underlying Make targets:
 
 ```bash
-make
-make test
+make                # build ./build/system-info
+make test           # parser fixtures, unit tests and integration tests
+make test-meminfo   # only the /proc/meminfo parser tests
 make clean
 ```
 
@@ -89,6 +90,14 @@ Git ignores `evidence/local/` because the output contains hostnames and other
 identifiers. Explain the difference between Linux distribution identity and running
 kernel identity.
 
+## Second module — CPU and memory
+
+Continue with [Module 02 — CPU and Memory Information](docs/modules/02-cpu-memory/README.md)
+and its [CPU and memory inventory worksheet](docs/experiment-02-cpu-memory.md). You will
+investigate logical CPUs, topology and CPU availability, interpret Linux memory
+statistics, extend `system-info` with CPU and memory reporting, and write your own
+`/proc/meminfo` parser against the project's tests.
+
 ## Target platform and scope
 
 - Development environment: Ubuntu 24.04 container
@@ -102,7 +111,8 @@ kernel identity.
 
 ## Repository structure
 
-The following is the current repository structure, including the Module 01 additions:
+The following is the current repository structure, including the Module 01 and Module 02
+additions:
 
 ```text
 .
@@ -119,10 +129,14 @@ The following is the current repository structure, including the Module 01 addit
 │   ├── assessments/
 │   │   └── rubric.md
 │   ├── experiment-01-system-identity.md
+│   ├── experiment-02-cpu-memory.md
 │   ├── learning-guide/
 │   │   └── README.md
 │   └── modules/
 │       ├── 01-system-identity/
+│       │   ├── README.md
+│       │   └── instructor-guide.md
+│       ├── 02-cpu-memory/
 │       │   ├── README.md
 │       │   └── instructor-guide.md
 │       ├── MODULE_TEMPLATE.md
@@ -133,15 +147,23 @@ The following is the current repository structure, including the Module 01 addit
 │       ├── experiment.md
 │       └── reflection.md
 ├── src/
-│   └── main.c
+│   ├── cpu_info.c / cpu_info.h        # logical CPU counts and page size
+│   ├── main.c                         # identity report, then CPU and memory
+│   ├── meminfo.c / meminfo.h          # /proc/meminfo field parser
+│   └── memory_info.c / memory_info.h  # memory and swap report
 ├── tests/
-│   └── test-system-info.sh
+│   ├── fixtures/meminfo/              # parser test inputs
+│   ├── test-cpu-memory.sh
+│   ├── test-system-info.sh
+│   ├── test_memory_units.c
+│   └── test_meminfo.c
 ├── tools/
 │   └── efa
 ```
 
-Module 01 is implemented with a separate instructor guide. Modules 02–06 remain planned.
-The reusable module template and assessment rubric support future module work.
+Modules 01 and 02 are implemented, each with a separate instructor guide. Modules 03–06
+remain planned. The reusable module template and assessment rubric support future module
+work.
 
 ## Troubleshooting
 

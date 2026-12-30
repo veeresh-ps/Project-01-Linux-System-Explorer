@@ -4,7 +4,7 @@ Project 01 builds a Linux diagnostic application by investigating the running sy
 implementing focused C features and explaining evidence across the following six modules:
 
 1. [System Identity and Kernel Information](../modules/01-system-identity/README.md)
-2. CPU and Memory Information
+2. [CPU and Memory Information](../modules/02-cpu-memory/README.md)
 3. Processes and Runtime Information
 4. Filesystems and Storage
 5. Networking Information
@@ -19,13 +19,14 @@ attempting the exploration and implementation tasks. Record observations in
 Use the [Reusable Module Template](../modules/MODULE_TEMPLATE.md) to understand the
 required learning sequence.
 
-Module 01 is the first complete learner module. Its instructor answer key is kept in a
-separate file and is not part of the learner workflow.
+Modules 01 and 02 are complete learner modules. Each keeps its instructor answer key in a
+separate file that is not part of the learner workflow.
 
-## Planned instructor workflow
+## Instructor workflow
 
-Keep learner instructions separate from reference solutions. Instructor solution,
-teaching and assessment guides are planned future material and do not exist yet.
+Keep learner instructions separate from reference solutions. Each implemented module has
+an `instructor-guide.md` beside its learner `README.md`, containing answers, validation
+observations, hint ladders, reference solutions and assessment guidance.
 
 ## Platform labels
 

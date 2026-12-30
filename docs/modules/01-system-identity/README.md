@@ -578,7 +578,8 @@ for.
 
 ### 4.1 Read the program like a reviewer
 
-The core of [`src/main.c`](../../../src/main.c):
+The identity part of [`src/main.c`](../../../src/main.c). Module 02 later adds CPU and
+memory reporting after these lines; it does not change them.
 
 ```c
 struct utsname system_info;
@@ -594,7 +595,7 @@ printf("Kernel release: %s\n", system_info.release);
 printf("Kernel version: %s\n", system_info.version);
 printf("Machine architecture: %s\n", system_info.machine);
 
-return 0;
+/* Module 02: the CPU and memory report follows here. */
 ```
 
 **Diagram 3 — One call from the program to the kernel and back**

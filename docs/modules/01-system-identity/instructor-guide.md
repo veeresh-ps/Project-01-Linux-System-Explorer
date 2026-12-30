@@ -170,7 +170,7 @@ is missing in the container.
 | `uname -r` | One `uname` call |
 | `uname -o` | **No** `uname` call; the text is supplied by the utility |
 | `hostname` | One `uname` call; no `openat` of `/etc/hostname` |
-| `./build/system-info` | One `uname` call |
+| `./build/system-info` | One `uname` call; since Module 02, also `openat` of CPU sysfs files and `/proc/meminfo` for the CPU and memory report |
 | `cat /proc/sys/kernel/osrelease` | `openat("/proc/sys/kernel/osrelease")` |
 | `cat /etc/os-release` | `openat("/etc/os-release")` |
 
