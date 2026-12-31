@@ -33,7 +33,7 @@ area:
 | **Essential path** | One Linux environment; the Ubuntu 24.04 Dev Container is recommended. About 10 hours (9 h 30 min to 10 h 15 min), including the `proc-ancestry` challenge. |
 | **Advanced extensions** | [Experiment 3.6](#experiment-36--processes-inside-a-container-advanced) PID namespaces in containers (about 45 minutes); [Experiment 3.7](#experiment-37--per-process-cpu-usage-advanced) per-process CPU usage (about 45 minutes); [Experiment 3.8](#experiment-38--beaglebone-black-optional-hardware) BeagleBone Black (1–2 hours); the [start-time stretch task](#stretch--wall-clock-start-time). None is required to complete the module. |
 | **You will produce** | A process model, an experiment record, your own process explorer in C, your own `/proc/PID/stat` parser that passes the project's tests, a `proc-ancestry` program, debugging logs, a demonstration and a reflection. |
-| **Instructor material** | A separate [instructor guide](instructor-guide.md). Open it only after recording your own reasoning. |
+| **Instructor material** | Instructor-only [guide](https://github.com/veeresh-ps/Project-01-Linux-System-Explorer-Instructor/blob/main/docs/modules/03-processes-runtime/instructor-guide.md) (access restricted to instructors). Open it only after recording your own reasoning. |
 
 | Stage | What you do | Evidence you keep |
 | --- | --- | --- |

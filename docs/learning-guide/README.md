@@ -19,14 +19,16 @@ attempting the exploration and implementation tasks. Record observations in
 Use the [Reusable Module Template](../modules/MODULE_TEMPLATE.md) to understand the
 required learning sequence.
 
-Modules 01, 02 and 03 are complete learner modules. Each keeps its instructor answer key in
-a separate file that is not part of the learner workflow.
+Modules 01, 02 and 03 are complete learner modules. Their instructor-only answer keys are
+maintained in the separate private [Project 01 instructor repository](https://github.com/veeresh-ps/Project-01-Linux-System-Explorer-Instructor). They are not part of the learner workflow.
 
 ## Instructor workflow
 
-Keep learner instructions separate from reference solutions. Each implemented module has
-an `instructor-guide.md` beside its learner `README.md`, containing answers, validation
-observations, hint ladders, reference solutions and assessment guidance.
+Keep learner instructions separate from reference solutions. Each implemented module has an
+`instructor-guide.md` at the matching module path in the private instructor repository. The
+guides contain answers, validation observations, hint ladders, reference solutions and
+assessment guidance. Learners do not need access to the private repository to complete the
+modules.
 
 ## Platform labels
 
