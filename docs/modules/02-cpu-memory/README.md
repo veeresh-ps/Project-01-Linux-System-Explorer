@@ -21,7 +21,7 @@ This module applies the same discipline to CPUs and memory.
 | **Essential path** | One Linux environment; the Ubuntu 24.04 Dev Container is recommended. About 7–8 hours. |
 | **Advanced extensions** | [Experiment 2.3](#experiment-23--resource-visibility-in-containers-advanced) containers and resource controls (about 1.5 hours); [CPU utilisation](#advanced-activity--cpu-utilisation-from-two-samples) from `/proc/stat` (about 45 minutes); [Experiment 2.4](#experiment-24--beaglebone-black-optional-hardware) BeagleBone Black (1–2 hours); the [board memory challenge](#advanced-challenge--embedded-board-memory-discrepancy). None is required to complete the module. |
 | **You will produce** | An experiment record, a `/proc/meminfo` parser that passes the project's tests, a CPU-list program, debugging logs, a spoken explanation and a reflection. |
-| **Instructor material** | A separate [instructor guide](instructor-guide.md). Open it only after recording your own reasoning. |
+| **Instructor material** | Instructor-only [guide](https://github.com/veeresh-ps/Project-01-Linux-System-Explorer-Instructor/blob/main/docs/modules/02-cpu-memory/instructor-guide.md) (access restricted to instructors). Open it only after recording your own reasoning. |
 
 | Stage | What you do | Evidence you keep |
 | --- | --- | --- |
