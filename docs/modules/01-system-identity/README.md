@@ -19,7 +19,7 @@ identified.
 | **Essential path** | One Linux environment. The project's Ubuntu 24.04 Dev Container is recommended; a native Ubuntu host also works. About 4–6 hours. |
 | **Optional extensions** | [Experiment 02](#experiment-02--compare-two-environments-optional) compares two environments. [Experiment 03](#experiment-03--beaglebone-black-optional-hardware) adds a real BeagleBone Black. Neither is required to complete the module. |
 | **You will produce** | An experiment record, debugging logs, a small C program, a spoken explanation and a reflection. |
-| **Instructor material** | A separate [instructor guide](instructor-guide.md). Open it only after you have recorded your own reasoning. |
+| **Instructor material** | Instructor-only [guide](https://github.com/veeresh-ps/Project-01-Linux-System-Explorer-Instructor/blob/main/docs/modules/01-system-identity/instructor-guide.md) (access restricted to instructors). Open it only after recording your own reasoning. |
 
 | Stage | What you do | Evidence you keep |
 | --- | --- | --- |
