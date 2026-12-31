@@ -125,8 +125,8 @@ project's tests.
 
 ## Repository structure
 
-The following is the current repository structure, including the Module 01, Module 02 and
-Module 03 additions:
+The following is the current learner-facing repository structure. Instructor-only material
+is maintained in a separate private companion repository:
 
 ```text
 .
@@ -153,13 +153,10 @@ Module 03 additions:
 │   └── modules/
 │       ├── 01-system-identity/
 │       │   ├── README.md
-│       │   └── instructor-guide.md
 │       ├── 02-cpu-memory/
 │       │   ├── README.md
-│       │   └── instructor-guide.md
 │       ├── 03-processes-runtime/
 │       │   ├── README.md
-│       │   └── instructor-guide.md
 │       ├── MODULE_TEMPLATE.md
 │       └── README.md
 ├── evidence/
@@ -189,9 +186,9 @@ Module 03 additions:
 │   └── efa
 ```
 
-Modules 01, 02 and 03 are implemented, each with a separate instructor guide. Modules 04–06
-remain planned. The reusable module template and assessment rubric support future module
-work.
+Modules 01, 02 and 03 are implemented. Their instructor guides are maintained in the private
+[Project 01 instructor repository](https://github.com/veeresh-ps/Project-01-Linux-System-Explorer-Instructor) and mirror the learner module paths. Modules 04–06 remain planned. The reusable module
+template and assessment rubric support future module work.
 
 ## Troubleshooting
 
