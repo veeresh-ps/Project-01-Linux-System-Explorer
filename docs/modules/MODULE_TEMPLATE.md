@@ -258,7 +258,7 @@ documentation, POSIX documentation and official board or vendor documentation.
 
 ## Instructor Reference (Separate Material)
 
-This template is learner-facing. Store complete solutions, answer explanations, and
-debugging root causes in a separate instructor reference document, not inline above.
-Place it beside the module as `docs/modules/NN-topic/instructor-guide.md`; see
-[Module 01's instructor guide](01-system-identity/instructor-guide.md) for an example.
+This template is learner-facing. Store complete solutions, answer explanations and
+debugging root causes in the private [Project 01 instructor repository](https://github.com/veeresh-ps/Project-01-Linux-System-Explorer-Instructor), not inline above.
+Preserve the module path there: `docs/modules/NN-topic/instructor-guide.md`. See the
+[Module 01 instructor guide](https://github.com/veeresh-ps/Project-01-Linux-System-Explorer-Instructor/blob/main/docs/modules/01-system-identity/instructor-guide.md) for the reference structure. Do not add instructor-only files to this public learner repository.
