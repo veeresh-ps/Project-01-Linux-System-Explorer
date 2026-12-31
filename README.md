@@ -68,8 +68,13 @@ You can also use the underlying Make targets:
 make                # build ./build/system-info
 make test           # parser fixtures, unit tests and integration tests
 make test-meminfo   # only the /proc/meminfo parser tests
+make test-proc-stat # only the /proc/PID/stat parser tests
 make clean
 ```
+
+On GitHub, the [CI workflow](.github/workflows/ci.yml) runs `make test` with GCC and Clang
+on an Ubuntu 24.04 runner, and again inside the project's container image. The tests read
+only standard Linux kernel interfaces; board-specific experiments are not part of CI.
 
 ## First experiment — System identity
 
@@ -98,6 +103,15 @@ investigate logical CPUs, topology and CPU availability, interpret Linux memory
 statistics, extend `system-info` with CPU and memory reporting, and write your own
 `/proc/meminfo` parser against the project's tests.
 
+## Third module — processes and runtime
+
+Continue with [Module 03 — Processes and Runtime Information](docs/modules/03-processes-runtime/README.md)
+and its [process investigation workbook](docs/experiment-03-processes-runtime.md). You will
+investigate process identity, hierarchy and state through `/proc`, prove where `ps` gets its
+data, interpret uptime and load average, extend `system-info` with a runtime report and
+`--pid PID` process inspection, and write your own `/proc/PID/stat` parser against the
+project's tests.
+
 ## Target platform and scope
 
 - Development environment: Ubuntu 24.04 container
@@ -111,13 +125,16 @@ statistics, extend `system-info` with CPU and memory reporting, and write your o
 
 ## Repository structure
 
-The following is the current repository structure, including the Module 01 and Module 02
-additions:
+The following is the current repository structure, including the Module 01, Module 02 and
+Module 03 additions:
 
 ```text
 .
 ├── .devcontainer/
 │   └── devcontainer.json
+├── .github/
+│   └── workflows/
+│       └── ci.yml
 ├── .dockerignore
 ├── .efa-project
 ├── .gitignore
@@ -130,6 +147,7 @@ additions:
 │   │   └── rubric.md
 │   ├── experiment-01-system-identity.md
 │   ├── experiment-02-cpu-memory.md
+│   ├── experiment-03-processes-runtime.md
 │   ├── learning-guide/
 │   │   └── README.md
 │   └── modules/
@@ -137,6 +155,9 @@ additions:
 │       │   ├── README.md
 │       │   └── instructor-guide.md
 │       ├── 02-cpu-memory/
+│       │   ├── README.md
+│       │   └── instructor-guide.md
+│       ├── 03-processes-runtime/
 │       │   ├── README.md
 │       │   └── instructor-guide.md
 │       ├── MODULE_TEMPLATE.md
@@ -148,20 +169,27 @@ additions:
 │       └── reflection.md
 ├── src/
 │   ├── cpu_info.c / cpu_info.h        # logical CPU counts and page size
-│   ├── main.c                         # identity report, then CPU and memory
+│   ├── main.c                         # identity, CPU, memory, runtime and process reports
 │   ├── meminfo.c / meminfo.h          # /proc/meminfo field parser
-│   └── memory_info.c / memory_info.h  # memory and swap report
+│   ├── memory_info.c / memory_info.h  # memory and swap report
+│   ├── proc_file.c / proc_file.h      # bounded reader for small procfs files
+│   ├── proc_stat.c / proc_stat.h      # /proc/PID/stat parser
+│   ├── process_info.c / process_info.h  # process inspection through /proc/PID
+│   └── runtime_info.c / runtime_info.h  # uptime and load average
 ├── tests/
 │   ├── fixtures/meminfo/              # parser test inputs
 │   ├── test-cpu-memory.sh
+│   ├── test-process-runtime.sh
 │   ├── test-system-info.sh
 │   ├── test_memory_units.c
-│   └── test_meminfo.c
+│   ├── test_meminfo.c
+│   ├── test_proc_stat.c
+│   └── test_process_units.c
 ├── tools/
 │   └── efa
 ```
 
-Modules 01 and 02 are implemented, each with a separate instructor guide. Modules 03–06
+Modules 01, 02 and 03 are implemented, each with a separate instructor guide. Modules 04–06
 remain planned. The reusable module template and assessment rubric support future module
 work.
 

@@ -1,0 +1,68 @@
+# Build and test Linux System Explorer with GCC and Clang.
+#
+# The tests compare the program with the Linux kernel interfaces of whatever
+# system runs them (procfs, sysconf(), sysinfo(), uname()), so they need no
+# particular hardware. Board-specific experiments, such as the BeagleBone
+# Black ones, are learner activities and are deliberately not automated here.
+
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  host:
+    name: Host build and test (${{ matrix.compiler }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        compiler: [gcc, clang]
+    steps:
+      - uses: actions/checkout@v7
+
+      # strace enables the fault-injection checks; the tests skip them if it is unusable.
+      - name: Install build and test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential clang make procps python3 strace
+
+      - name: Show the environment
+        run: |
+          ${{ matrix.compiler }} --version
+          uname -srm
+          nproc
+
+      - name: Build
+        run: make clean all CC=${{ matrix.compiler }}
+
+      - name: Test
+        run: make test CC=${{ matrix.compiler }}
+
+  dev-container-image:
+    name: Project image (Ubuntu 24.04, GCC and Clang)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the project image
+        run: docker build -t efa-linux-explorer .
+
+      # Run as the image's non-root user on a private copy of the sources, as in
+      # the Dev Container, and check the toolchain with the project's helper.
+      - name: Test inside the image
+        run: |
+          docker run --rm -e EFA_CONTAINER=1 -v "$PWD":/src:ro efa-linux-explorer bash -c '
+            set -e
+            cp -r /src /tmp/work
+            cd /tmp/work
+            efa doctor
+            make clean test CC=gcc
+            make clean test CC=clang
+            efa check
+          '
